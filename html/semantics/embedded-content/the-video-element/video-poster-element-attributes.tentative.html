@@ -4,6 +4,7 @@
 <script src="/resources/testharness.js"></script>
 <script src="/resources/testharnessreport.js"></script>
 <script src="/common/get-host-info.sub.js"></script>
+<script src="/common/utils.js"></script>
 
 <body></body>
 
@@ -31,6 +32,12 @@
 
   const waitForEvent = (target, event) =>
     new Promise((resolve) => target.addEventListener(event, resolve, { once: true }));
+
+  const waitForLoad = (img) =>
+    new Promise((resolve, reject) => {
+      img.addEventListener('load', resolve, { once: true });
+      img.addEventListener('error', () => reject(new Error(`error event for ${img.src}`)), { once: true });
+    });
 
   const recordReferrerUrl = (token) =>
     `${location.origin}/html/semantics/embedded-content/the-video-element/resources/record-referrer.py?record=${token}`;
@@ -79,14 +86,14 @@
 
   promise_test(async function (t) {
     assertCurrentPosterSupported();
-    const token = 'poster-image-src-referrer-no-referrer-' + Date.now() + Math.random();
+    const token = token();
     const video = createVideo();
     const img = document.createElement('img');
     img.referrerPolicy = 'no-referrer';
     img.src = recordReferrerUrl(token);
     appendPoster(video, img);
 
-    await waitForEvent(img, 'load');
+    await waitForLoad(img);
     assert_equals(video.currentPoster, img.currentSrc);
 
     const referrer = await takeRecordedReferrer(token);
@@ -99,13 +106,13 @@
 
   promise_test(async function (t) {
     assertCurrentPosterSupported();
-    const token = 'poster-image-src-referrer-default-' + Date.now() + Math.random();
+    const token = token();
     const video = createVideo();
     const img = document.createElement('img');
     img.src = recordReferrerUrl(token);
     appendPoster(video, img);
 
-    await waitForEvent(img, 'load');
+    await waitForLoad(img);
     assert_equals(video.currentPoster, img.currentSrc);
 
     const referrer = await takeRecordedReferrer(token);
@@ -123,7 +130,7 @@
     img.fetchPriority = 'high';
     img.src = '/media/poster.png?attrs=fetchPriority';
     appendPoster(video, img);
-    await waitForEvent(img, 'load');
+    await waitForLoad(img);
 
     assert_equals(img.fetchPriority, 'high', "the poster image source's own fetchPriority should reflect normally");
     assert_equals(video.currentPoster, img.currentSrc);
@@ -136,7 +143,7 @@
     img.decoding = 'sync';
     img.src = '/media/poster.png?attrs=decoding';
     appendPoster(video, img);
-    await waitForEvent(img, 'load');
+    await waitForLoad(img);
 
     assert_equals(img.decoding, 'sync', "the poster image source's own decoding should reflect normally");
     assert_equals(video.currentPoster, img.currentSrc);
