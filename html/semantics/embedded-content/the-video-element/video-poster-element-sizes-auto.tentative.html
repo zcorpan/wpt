@@ -11,13 +11,17 @@
   // Each candidate's w descriptor is its slot width scaled by the device pixel
   // ratio, so a slot-wide video selects that slot's candidate at any DPR.
   const SLOTS = [50, 200, 800];
-  const SRCSET = SLOTS.map(
-    (slot) => `/media/poster.png?slot=${slot} ${Math.ceil(slot * devicePixelRatio)}w`
-  ).join(', ');
-  const slotUrl = (slot) => new URL(`/media/poster.png?slot=${slot}`, location.href).href;
+  // Each subtest uses its own URLs, so that images loaded by earlier subtests (in the list of
+  // available images or the HTTP cache) don't affect source selection.
+  let subtestId = 0;
+  const slotPath = (slot) => `/media/poster.png?subtest=${subtestId}&slot=${slot}`;
+  const srcset = () =>
+    SLOTS.map((slot) => `${slotPath(slot)} ${Math.ceil(slot * devicePixelRatio)}w`).join(', ');
+  const slotUrl = (slot) => new URL(slotPath(slot), location.href).href;
 
   // sizes="auto" is only honored for lazy-loaded images.
   const createSizesAutoVideo = (t, { width, videoLoading, imgLoading }) => {
+    subtestId++;
     const video = document.createElement('video');
     video.width = width;
     video.height = Math.round(width * 0.75);
@@ -26,7 +30,7 @@
     const img = document.createElement('img');
     if (imgLoading) img.loading = imgLoading;
     img.sizes = 'auto';
-    img.srcset = SRCSET;
+    img.srcset = srcset();
     video.appendChild(createPoster(img));
     t.add_cleanup(() => video.remove());
     document.body.appendChild(video);
