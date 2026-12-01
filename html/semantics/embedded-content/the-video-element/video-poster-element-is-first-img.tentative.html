@@ -37,6 +37,10 @@
 
       assert_equals(video.currentPoster, img0.currentSrc);
       assert_not_equals(video.currentPoster, img1.currentSrc);
+      await settleFrames();
+      assert_equals(img1.currentSrc, '', 'an extra poster image selects no source');
+      assert_false(img1.complete, 'an extra poster image is not loaded');
+      assert_equals(img1.naturalWidth, 0, 'an extra poster image has no image data');
     }, 'HTMLVideoElement.currentPoster matches only the first img in the poster element');
 
     promise_test(async function () {
@@ -50,6 +54,10 @@
 
       assert_equals(video.currentPoster, img0.currentSrc);
       assert_not_equals(video.currentPoster, img1.currentSrc);
+      await settleFrames();
+      assert_equals(img1.currentSrc, '', 'an extra poster image selects no source');
+      assert_false(img1.complete, 'an extra poster image is not loaded');
+      assert_equals(img1.naturalWidth, 0, 'an extra poster image has no image data');
     }, 'HTMLVideoElement.currentPoster matches only the first picture>img in the poster element; a second picture is ignored');
 
     promise_test(async function () {
@@ -63,6 +71,10 @@
 
       assert_equals(video.currentPoster, img0.currentSrc);
       assert_not_equals(video.currentPoster, img1.currentSrc);
+      await settleFrames();
+      assert_equals(img1.currentSrc, '', 'an extra poster image selects no source');
+      assert_false(img1.complete, 'an extra poster image is not loaded');
+      assert_equals(img1.naturalWidth, 0, 'an extra poster image has no image data');
     }, 'HTMLVideoElement.currentPoster matches a bare img over a subsequent picture>img in the poster element');
 
     promise_test(async function () {
@@ -76,6 +88,10 @@
 
       assert_equals(video.currentPoster, img0.currentSrc);
       assert_not_equals(video.currentPoster, img1.currentSrc);
+      await settleFrames();
+      assert_equals(img1.currentSrc, '', 'an extra poster image selects no source');
+      assert_false(img1.complete, 'an extra poster image is not loaded');
+      assert_equals(img1.naturalWidth, 0, 'an extra poster image has no image data');
     }, 'HTMLVideoElement.currentPoster matches a picture>img over a subsequent bare img in the poster element');
 
     promise_test(async function () {
