@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<link rel="help" href="https://github.com/whatwg/html/pull/12585">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/poster-utils.js"></script>
+
+<body>
+  <script>
+    const loadCachedUrl = async (id) => {
+      const url = uniquePosterUrl(id);
+      const warm = new Image();
+      warm.src = url;
+      await warm.decode();
+      return url;
+    };
+
+    const createCachedImg = (url) => {
+      const img = new Image();
+      img.src = url;
+      assert_greater_than(img.naturalWidth, 0,
+        'precondition: the image is available synchronously from the list of available images');
+      return img;
+    };
+
+    promise_test(async function (t) {
+      assertCurrentPosterSupported();
+      const url = await loadCachedUrl('extra-cached-connected');
+      const video = document.createElement('video');
+      video.append(createPoster(), createPoster());
+      document.body.append(video);
+      t.add_cleanup(() => video.remove());
+
+      const img = createCachedImg(url);
+      let loadCount = 0;
+      img.onload = () => loadCount++;
+      video.lastChild.append(img);
+      assert_equals(img.naturalWidth, 0, 'an extra poster image has no image data');
+      await settleFrames();
+      assert_equals(loadCount, 0, 'no load event for an extra poster image');
+      assert_equals(img.currentSrc, '');
+
+      document.body.append(img);
+      t.add_cleanup(() => img.remove());
+      assert_greater_than(img.naturalWidth, 0, 'image data is restored synchronously');
+      await settleFrames();
+      assert_equals(loadCount, 1, 'load fires once it stops being an extra poster image');
+      assert_equals(img.currentSrc, absoluteUrl(url));
+    }, 'A cached image that becomes an extra poster image before its load task runs has no image ' +
+       'data and fires load once it stops being one');
+
+    promise_test(async function (t) {
+      assertCurrentPosterSupported();
+      const url = await loadCachedUrl('extra-cached-disconnected');
+      const video = document.createElement('video');
+      video.append(createPoster(), createPoster());
+
+      const img = createCachedImg(url);
+      let loadCount = 0;
+      img.onload = () => loadCount++;
+      video.lastChild.append(img);
+      assert_equals(img.naturalWidth, 0, 'an extra poster image has no image data');
+      assert_false(img.complete, 'an extra poster image is not complete');
+      await settleFrames();
+      assert_equals(loadCount, 0, 'no load event for an extra poster image');
+      assert_equals(img.currentSrc, '');
+      assert_equals(img.naturalWidth, 0, 'an extra poster image still has no image data');
+    }, 'A cached image that becomes an extra poster image of a disconnected video has no image data');
+  </script>
+</body>
