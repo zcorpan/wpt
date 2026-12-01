@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<link rel="help" href="https://github.com/whatwg/html/pull/12585">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/common/utils.js"></script>
+<script src="resources/poster-utils.js"></script>
+
+<body>
+  <script>
+    // From this document's directory, this resolves to /media/poster.png.
+    const relativeUrl = (id) => `../../../../media/poster.png?${id}`;
+
+    const createIframeDocument = async (t) => {
+      const iframe = document.createElement('iframe');
+      iframe.srcdoc = '<base href="/media/a/b/c/d/e/">';
+      const loaded = new Promise((resolve) => (iframe.onload = resolve));
+      document.body.append(iframe);
+      t.add_cleanup(() => iframe.remove());
+      await loaded;
+      return iframe.contentDocument;
+    };
+
+    promise_test(async function (t) {
+      assertCurrentPosterSupported();
+      const id = token();
+      const iframeDoc = await createIframeDocument(t);
+      const video = iframeDoc.createElement('video');
+      video.poster = relativeUrl(id);
+      document.body.append(video);
+      t.add_cleanup(() => video.remove());
+
+      const expected = absoluteUrl(relativeUrl(id));
+      const wrong = new URL(relativeUrl(id), iframeDoc.baseURI).href;
+      assert_not_equals(expected, wrong, 'precondition: the two documents resolve the URL differently');
+      await t.step_wait(() => performance.getEntriesByName(expected).length > 0,
+        'the poster is fetched with the URL resolved against the document the video is in');
+      assert_equals(performance.getEntriesByName(wrong).length, 0,
+        'the URL resolved against the old document is not fetched');
+    }, 'The poster attribute URL is resolved against the document the video is in when it is fetched');
+
+    promise_test(async function (t) {
+      assertCurrentPosterSupported();
+      const id = token();
+      const container = document.createElement('div');
+      container.innerHTML = `<video poster="${relativeUrl(id)}"></video>`;
+      document.body.append(container);
+      t.add_cleanup(() => container.remove());
+
+      const expected = absoluteUrl(relativeUrl(id));
+      await t.step_wait(() => performance.getEntriesByName(expected).length > 0,
+        'the poster of a video created by the fragment parser is fetched');
+    }, 'The poster attribute of a video created with innerHTML is fetched');
+  </script>
+</body>
