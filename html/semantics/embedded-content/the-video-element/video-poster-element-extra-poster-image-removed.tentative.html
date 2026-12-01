@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<link rel="help" href="https://github.com/whatwg/html/pull/12585">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/common/utils.js"></script>
+<script src="resources/poster-utils.js"></script>
+
+<body>
+  <script>
+    const createVideoWithExtraImage = (t, extraUrl) => {
+      const video = document.createElement('video');
+      const first = new Image();
+      first.src = uniquePosterUrl('first');
+      const extra = new Image();
+      extra.src = extraUrl;
+      video.append(createPoster(first, extra));
+      document.body.append(video);
+      t.add_cleanup(() => video.remove());
+      return { video, extra };
+    };
+
+    promise_test(async function (t) {
+      assertCurrentPosterSupported();
+      const extraUrl = absoluteUrl(uniquePosterUrl('removed-extra'));
+      const { extra } = createVideoWithExtraImage(t, extraUrl);
+      await settleFrames();
+      assert_equals(performance.getEntriesByName(extraUrl).length, 0,
+        'precondition: an extra poster image is not fetched');
+
+      extra.remove();
+      await new Promise((resolve, reject) => {
+        extra.onload = resolve;
+        extra.onerror = () => reject(new Error('error event'));
+      });
+      assert_equals(extra.currentSrc, extraUrl);
+    }, 'An extra poster image removed from its poster element loads');
+
+    promise_test(async function (t) {
+      assertCurrentPosterSupported();
+      const extraUrl = absoluteUrl(uniquePosterUrl('removed-poster'));
+      const { video } = createVideoWithExtraImage(t, extraUrl);
+      await settleFrames();
+
+      video.querySelector('poster').remove();
+      await settleFrames();
+      await t.step_wait(() => performance.getEntriesByName(extraUrl).length > 0, 'an extra poster image is fetched once its poster is removed');
+    }, 'An extra poster image in a removed poster element is fetched');
+  </script>
+</body>
