@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<link rel="help" href="https://github.com/whatwg/html/pull/12585">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/common/media.js"></script>
+<script src="/common/utils.js"></script>
+<script src="resources/poster-utils.js"></script>
+
+<body>
+  <script>
+    promise_test(async function (t) {
+      assertCurrentPosterSupported();
+      const id = token();
+      const candidateUrl = (slot) => absoluteUrl(`/media/poster.png?${id}&slot=${slot}`);
+      // The content box is 800px wide. movie_5 is 320x240, so once its metadata is known, its
+      // frame contained in the 800x200 box is about 267px wide.
+      const video = document.createElement('video');
+      video.style.width = '800px';
+      video.style.height = '200px';
+      video.loading = 'lazy';
+      video.preload = 'metadata';
+      video.src = getVideoURI('/media/movie_5');
+
+      const img = document.createElement('img');
+      img.sizes = 'auto';
+      img.srcset = [300, 800].map(
+        (slot) => `${candidateUrl(slot)} ${Math.ceil(slot * devicePixelRatio)}w`
+      ).join(', ');
+      video.append(createPoster(img));
+      document.body.append(video);
+      t.add_cleanup(() => video.remove());
+
+      await t.step_wait(() => img.currentSrc === candidateUrl(800),
+        'sizes=auto uses the width of the video content box');
+      await new Promise((resolve) => {
+        assert_equals(video.error, null, 'video failed to load');
+        if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+          resolve();
+          return;
+        }
+        video.addEventListener('loadedmetadata', resolve, { once: true });
+        video.addEventListener('error', () => t.unreached_func('video failed to load')(), { once: true });
+      });
+      await settleFrames();
+      await settleFrames();
+      assert_equals(img.currentSrc, candidateUrl(800),
+        'the selected candidate does not change when the video resource metadata is known');
+      assert_equals(performance.getEntriesByName(candidateUrl(300)).length, 0,
+        'the narrower candidate is never fetched');
+    }, 'sizes=auto on the poster image uses the video content box width, not the size of the ' +
+       'video frame within it');
+  </script>
+</body>
