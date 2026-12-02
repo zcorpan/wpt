@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Form owner getters retarget a form reached through a reference target</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#reset-the-form-owner">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<body>
+<script>
+"use strict";
+function makeHost(t, mode) {
+  const host = document.createElement("x-form");
+  host.id = "host";
+  document.body.append(host);
+  t.add_cleanup(() => host.remove());
+  const shadow = host.attachShadow({ mode, referenceTarget: "f" });
+  shadow.innerHTML = '<form id="f"></form>';
+  return host;
+}
+
+customElements.define("x-face", class extends HTMLElement {
+  static formAssociated = true;
+  constructor() {
+    super();
+    this.internals = this.attachInternals();
+  }
+});
+
+for (const mode of ["open", "closed"]) {
+  test(t => {
+    const host = makeHost(t, mode);
+    const face = document.createElement("x-face");
+    face.setAttribute("form", "host");
+    document.body.append(face);
+    t.add_cleanup(() => face.remove());
+    assert_equals(face.internals.form, host);
+  }, `ElementInternals.form returns the shadow host (${mode})`);
+}
+</script>
