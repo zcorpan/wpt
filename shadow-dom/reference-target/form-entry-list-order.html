@@ -40,8 +40,8 @@ for (const mode of ["open", "closed"]) {
       assert_equals(input.form, host, `${input.name}.form`);
     }
     assert_array_equals(Array.from(form.elements), [a, b, d, c], "form.elements");
-    assert_array_equals(Array.from(new FormData(form)), [["a", "1"], ["b", "2"], ["d", "4"], ["c", "3"]],
-                        "FormData entries");
+    assert_array_equals(Array.from(new FormData(form), ([name, value]) => `${name}=${value}`),
+                        ["a=1", "b=2", "d=4", "c=3"], "FormData entries");
   }, `form.elements and FormData use shadow-including tree order (${mode})`);
 }
 </script>
