@@ -701,4 +701,21 @@ for (const tc of auto2DTests) {
     }
   }, `<picture><source>: ${tc.desc}`);
 }
+
+// The content box isn't rounded: a 1px x 1.25px box with object-fit: cover gives concreteWidth=125px
+// (densities 0.8 and 8), not 100px. Without 2D sizes, the 1px width (or fallback) selects 'a'.
+promise_test(async t => {
+  const token = ++nextId;
+  const c = label => candidateUrl(label, token);
+  const img = document.createElement('img');
+  t.add_cleanup(() => img.remove());
+  img.loading = 'lazy';
+  img.sizes = 'auto, 1px';
+  img.style.cssText = 'width: 1px; height: 1.25px; object-fit: cover';
+  img.srcset = `${c('a')} 100w 1h, ${c('b')} 1000w 10h`;
+  const loaded = waitForLoad(t, img, 'auto img');
+  document.body.appendChild(img);
+  await loaded;
+  assert_equals(getSelectedCandidate(img.currentSrc), dpr <= 0.8 ? 'a' : 'b');
+}, '<img>: sizes="auto" with object-fit: cover uses the unrounded content box height');
 </script>
