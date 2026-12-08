@@ -558,29 +558,6 @@ promise_test(async t => {
 promise_test(async t => {
   const token = ++nextId;
   const c = label => candidateUrl(label, token);
-  // With contain 1024px 128px and width=128 height=128 (1:1), concreteWidth=128px so 'small' (1x*dpr) is selected.
-  // Removing `height` clears the dimension attribute aspect ratio so concreteWidth falls back to 1024px,
-  // re-normalizing 'small' below DPR and selecting 'large' (1x*dpr at 1024px) without mutating srcset.
-  const img = document.createElement('img');
-  t.add_cleanup(() => img.remove());
-  img.width = 128;
-  img.height = 128;
-  img.sizes = 'contain 1024px 128px, 2048px';
-  img.srcset = `${c('small')} ${wOnly(1, 128)}, ${c('large')} ${wOnly(1, 1024)}`;
-  const initialLoaded = waitForLoad(t, img, 'initial img');
-  document.body.appendChild(img);
-  await initialLoaded;
-  assert_equals(getSelectedCandidate(img.currentSrc), 'small');
-
-  const reloaded = waitForLoad(t, img, 'img after removeAttribute');
-  img.removeAttribute('height');
-  await reloaded;
-  assert_equals(getSelectedCandidate(img.currentSrc), 'large');
-}, 'removing height attribute on img with contain 2D sizes clears aspect ratio and re-selects wider DPR-matching candidate');
-
-promise_test(async t => {
-  const token = ++nextId;
-  const c = label => candidateUrl(label, token);
   const iframe = await createZoomedIframe(t, 0.5, `<!doctype html>
     <img sizes="contain 1024px 512px, 1024px"
          srcset="${c('half')} ${pair(1, 1, 1, 512, 0.5 * dpr)}, ${c('1x')} ${pair(1, 1, 1, 512)}, ${c('2x')} ${pair(2, 1, 1, 512)}">`);

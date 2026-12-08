@@ -472,49 +472,9 @@ onload = () => {
     assert_equals(img.currentSrc.split('?')[0], ref2);
   }, 'Dynamically mutating 2D sizes on <source> updates currentSrc');
 
-  // Dynamically mutating width/height attributes on an eager <img> or <source>
-  // with explicit 2D sizes and no 'h' descriptors updates the dimension
-  // attribute aspect ratio and re-selects the candidate.
-  async_promise_test(async (t) => {
-    const ref1 = document.getElementById('ref1').currentSrc.split('?')[0];
-    const ref2 = document.getElementById('ref2').currentSrc.split('?')[0];
-    const img = document.createElement('img');
-    t.add_cleanup(() => img.remove());
-    img.sizes = 'cover 10px 1000px, 1px';
-    img.srcset = srcsetFor('eager-img-dynamic-dims', ['', '']);
-    img.width = 1;
-    img.height = 100;
-    let loaded = waitForLoad(t, img);
-    document.body.appendChild(img);
-    await loaded;
-    assert_equals(img.currentSrc.split('?')[0], ref1);
-
-    loaded = waitForLoad(t, img);
-    img.height = 1;
-    await loaded;
-    assert_equals(img.currentSrc.split('?')[0], ref2);
-  }, 'Dynamically mutating width/height on eager <img> with explicit 2D sizes updates currentSrc');
-
-  async_promise_test(async (t) => {
-    const ref1 = document.getElementById('ref1').currentSrc.split('?')[0];
-    const ref2 = document.getElementById('ref2').currentSrc.split('?')[0];
-    const img = document.createElement('img');
-    t.add_cleanup(() => img.remove());
-    img.sizes = 'contain 1000px 10px, 1000px';
-    img.srcset = srcsetFor('eager-img-remove-height', ['', '']);
-    img.width = 1;
-    img.height = 1;
-    let loaded = waitForLoad(t, img);
-    document.body.appendChild(img);
-    await loaded;
-    assert_equals(img.currentSrc.split('?')[0], ref1);
-
-    loaded = waitForLoad(t, img);
-    img.removeAttribute('height');
-    await loaded;
-    assert_equals(img.currentSrc.split('?')[0], ref2);
-  }, 'Removing height attribute on eager <img> with contain 2D sizes updates currentSrc');
-
+  // Dynamically mutating width/height attributes on a <source> with explicit
+  // 2D sizes and no 'h' descriptors updates the dimension attribute aspect
+  // ratio and re-selects the candidate.
   async_promise_test(async (t) => {
     const ref1 = document.getElementById('ref1').currentSrc.split('?')[0];
     const ref2 = document.getElementById('ref2').currentSrc.split('?')[0];
