@@ -701,4 +701,27 @@ for (const tc of auto2DTests) {
     }
   }, `<picture><source>: ${tc.desc}`);
 }
+
+// A 6:5 aspect ratio isn't exactly representable in binary floating point, but the concrete
+// width (100 * 6 / 5 = 120) and the resulting densities (1 and 2) are exact.
+for (const tc of [
+  {label: 'h descriptors', attrs: {}, srcset: c => `${c('a')} 120w 100h, ${c('b')} 240w 200h`},
+  {label: 'width and height attributes', attrs: {width: '6', height: '5'}, srcset: c => `${c('a')} 120w, ${c('b')} 240w`},
+]) {
+  promise_test(async t => {
+    const token = ++nextId;
+    const c = label => candidateUrl(label, token);
+    const img = document.createElement('img');
+    t.add_cleanup(() => img.remove());
+    for (const [name, value] of Object.entries(tc.attrs)) {
+      img.setAttribute(name, value);
+    }
+    img.sizes = 'cover 100px 100px';
+    img.srcset = tc.srcset(c);
+    const loaded = waitForLoad(t, img, 'img');
+    document.body.appendChild(img);
+    await loaded;
+    assert_equals(getSelectedCandidate(img.currentSrc), dpr <= 1 ? 'a' : 'b');
+  }, `<img>: cover 100px 100px with a 6:5 aspect ratio from ${tc.label} (concreteWidth=120px) selects the exact density match`);
+}
 </script>
