@@ -691,7 +691,7 @@ onload = () => {
     source.srcset = srcsetFor('source-explicit-2d-overrides-img-auto', [' 1h', ' 2h']);
     img.loading = 'lazy';
     img.sizes = 'auto';
-    img.style = 'object-fit: cover';
+    img.style = 'width: 1000px; height: 10px; object-fit: cover';
     picture.append(source, img);
     const loaded = waitForLoad(t, img);
     mountInViewport(t, picture);
