@@ -497,6 +497,27 @@ onload = () => {
 
   async_promise_test(async (t) => {
     const ref1 = document.getElementById('ref1').currentSrc.split('?')[0];
+    const img = document.createElement('img');
+    t.add_cleanup(() => img.remove());
+    img.sizes = 'cover 10px 1000px, 1px';
+    img.srcset = srcsetFor('eager-img-dims-same-url', ['', '']);
+    img.width = 1;
+    img.height = 100;
+    const loaded = waitForLoad(t, img);
+    document.body.appendChild(img);
+    await loaded;
+    assert_equals(img.currentSrc.split('?')[0], ref1);
+
+    let unexpectedEvent = false;
+    img.onload = img.onerror = () => { unexpectedEvent = true; };
+    img.height = 200;
+    await flushImagePipeline(t);
+    assert_false(unexpectedEvent);
+    assert_equals(img.currentSrc.split('?')[0], ref1);
+  }, 'Mutating width/height on eager <img> with srcset omits events when the selected URL is unchanged');
+
+  async_promise_test(async (t) => {
+    const ref1 = document.getElementById('ref1').currentSrc.split('?')[0];
     const ref2 = document.getElementById('ref2').currentSrc.split('?')[0];
     const img = document.createElement('img');
     t.add_cleanup(() => img.remove());
