@@ -8,6 +8,7 @@
 <script src="/resources/testharnessreport.js"></script>
 <script src="/resources/testdriver.js"></script>
 <script src="/resources/testdriver-vendor.js"></script>
+<script src="/resources/testdriver-actions.js"></script>
 <body>
 <script>
 "use strict";
@@ -135,7 +136,8 @@ promise_test(async t => {
   });
 
   input.focus();
-  await test_driver.send_keys(input, ENTER);
+  assert_equals(shadow.activeElement, input, "input is focused");
+  await new test_driver.Actions().keyDown(ENTER).keyUp(ENTER).send();
 
   const e = await submit;
   assert_false(e.composed, "submit is not composed");
