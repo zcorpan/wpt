@@ -82,6 +82,9 @@
 <svg id="breakout-range-host"><?start name="breakout-range"><circle id="breakout-range-old" /><?end></svg>
 <template for="breakout-range"><circle id="breakout-range-before" /><div id="breakout-range-div">hi</div><circle id="breakout-range-after" /></template>
 
+<svg id="breakout-pop-host"><?marker name="breakout-pop-slot"></svg>
+<template for="breakout-pop-slot"><g id="breakout-pop-g"><circle id="breakout-pop-before" /><div>hi</div><circle id="breakout-pop-after" /></g><text id="breakout-pop-text">a<p>b</p>c</text></template>
+
 <table id="table-mode-host"><caption><svg id="table-mode-svg-host"><?marker name="table-mode-svg-slot"></svg></caption><template for="table-mode-svg-slot"></template><tr><td id="table-cell-after-template">ok</td></tr></table>
 
 <table id="table-breakout-host"><caption><svg id="table-breakout-svg-host"><?marker name="table-breakout-svg-slot"></svg></caption><template for="table-breakout-svg-slot"><circle id="table-breakout-circle-before" /><div id="table-breakout-div">hi</div><circle id="table-breakout-circle-after" /></template><tr><td id="table-cell-after-breakout">ok</td></tr></table>
@@ -379,6 +382,11 @@ test(() => {
     Array.from(host.childNodes).some(n => n.nodeType === Node.PROCESSING_INSTRUCTION_NODE),
     "both <?start> and <?end> markers must be removed");
 }, "Breakout inside SVG <template for> with a <?start>/<?end> range ignores the breakout tag and removes both markers");
+
+test(() => {
+  assert_equals(document.getElementById("breakout-pop-host").innerHTML,
+    '<g id="breakout-pop-g"><circle id="breakout-pop-before"></circle>hi<circle id="breakout-pop-after"></circle></g><text id="breakout-pop-text">abc</text>');
+}, "Breakout tags inside SVG <template for> are ignored without popping open SVG elements");
 
 test(() => {
   const host = document.getElementById("font-breakout-svg-host");
