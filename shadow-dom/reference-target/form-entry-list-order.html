@@ -115,6 +115,16 @@ for (const mode of ["open", "closed"]) {
   }, `The form's supported property names are in shadow-including tree order (${mode})`);
 
   test(t => {
+    const { form } = makeTree(t, mode, name => {
+      const input = document.createElement("input");
+      input.name = name;
+      return input;
+    });
+    assert_array_equals(Object.getOwnPropertyNames(form.elements),
+                        ["0", "1", "2", "3", "a", "b", "d", "c"]);
+  }, `form.elements's supported property names are in shadow-including tree order (${mode})`);
+
+  test(t => {
     const { b, c, d } = makeTree(t, mode, id => {
       const control = document.createElement(id === "a" ? "input" : "button");
       control.id = id;
