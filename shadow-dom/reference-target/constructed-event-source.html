@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Constructed CommandEvent and ToggleEvent use source as relatedTarget</title>
+<link rel="help" href="https://dom.spec.whatwg.org/#concept-event-dispatch">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/form-elements.html#commandevent">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/interaction.html#toggleevent">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<body>
+<script>
+"use strict";
+const makers = {
+  command: source => new CommandEvent("command", { source, composed: true }),
+  toggle: source => new ToggleEvent("toggle", { source, composed: true }),
+};
+
+function makeHost(t, mode) {
+  const host = document.createElement("div");
+  const shadow = host.attachShadow({ mode });
+  shadow.innerHTML = '<button id="button">Button</button><div id="inner"></div>';
+  document.body.append(host);
+  t.add_cleanup(() => host.remove());
+  return {
+    host,
+    button: shadow.getElementById("button"),
+    inner: shadow.getElementById("inner"),
+  };
+}
+
+for (const mode of ["open", "closed"]) {
+  for (const [type, make] of Object.entries(makers)) {
+    test(t => {
+      const { host, button } = makeHost(t, mode);
+      for (const node of [host, document]) {
+        node.addEventListener(type, t.unreached_func(`${type} should not be dispatched`),
+                              { signal: t.get_signal() });
+      }
+      assert_true(host.dispatchEvent(make(button)), "dispatchEvent() return value");
+    }, `A constructed ${type} event whose source is in the target's shadow tree is not dispatched (${mode})`);
+
+    test(t => {
+      const { host, inner } = makeHost(t, mode);
+      const seen = [];
+      inner.addEventListener(type, t.step_func(e => {
+        seen.push("inner");
+        assert_equals(e.source, host, "source during dispatch");
+      }), { signal: t.get_signal() });
+      for (const [name, node] of [["host", host], ["document", document]]) {
+        node.addEventListener(type, () => seen.push(name), { signal: t.get_signal() });
+      }
+      const event = make(host);
+      inner.dispatchEvent(event);
+      assert_array_equals(seen, ["inner"], "the event stops before the source's tree");
+      assert_equals(event.source, null, "source after dispatch");
+    }, `A constructed ${type} event whose source is the target's host stays in the shadow tree (${mode})`);
+  }
+}
+</script>

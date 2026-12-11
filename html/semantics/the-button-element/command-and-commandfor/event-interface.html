@@ -100,9 +100,9 @@
 
     target.dispatchEvent(event);
 
-    assert_equals(event.source, host);
+    assert_equals(event.source, null);
     host.remove();
-  }, "source retains legacy retargeting after dispatch in a shadow tree");
+  }, "source is null after dispatch in a shadow tree");
 
   test(function () {
     const eventInit = {

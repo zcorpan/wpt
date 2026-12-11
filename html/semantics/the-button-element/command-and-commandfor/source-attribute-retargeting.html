@@ -96,10 +96,10 @@ promise_test(async () => {
       `${target.id}: event.source at capture.`);
     assert_equals(targetToBubbleSource.get(target), source,
       `${target.id}: event.source at bubble.`);
-    assert_equals(targetToEvent.get(target).source, host2,
+    assert_equals(targetToEvent.get(target).source, null,
       `${target.id}: event.source after dispatch.`);
   }
-}, 'CommandEvent.source should be retargeted when manually dispatched with composed set to true.');
+}, 'CommandEvent.source should be retargeted when manually dispatched with composed set to true, and null after dispatch.');
 </script>
 
 <div id=popover3 popover=auto>popover 3</div>
