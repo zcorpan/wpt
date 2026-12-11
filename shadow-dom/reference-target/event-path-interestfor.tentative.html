@@ -44,20 +44,20 @@ promise_test(async (t) => {
     const targetDiv = innerJ.shadowRoot.getElementById("targetDiv");
     let elementsReceivingInterestEvent = [];
 
-    outerJ.addEventListener("interest", (e) => {
+    outerJ.addEventListener("interest", t.step_func((e) => {
         assert_unreached("interest event should not fire on outer component.");
-    }, {once: true});
+    }), {once: true});
 
-    innerJ.addEventListener("interest", (e) => {
+    innerJ.addEventListener("interest", t.step_func((e) => {
         elementsReceivingInterestEvent.push(innerJ);
         assert_true(e instanceof InterestEvent);
         assert_equals(e.target, innerJ,
                 "target for event listener on innerJ is innerJ");
         assert_equals(e.source, button,
                 "source for event listener on innerJ is button");
-    }, {once: true});
+    }), {once: true});
 
-    targetDiv.addEventListener("interest", (e) => {
+    targetDiv.addEventListener("interest", t.step_func((e) => {
         elementsReceivingInterestEvent.push(targetDiv);
         assert_true(e instanceof InterestEvent);
         assert_true(e.composed, "InterestEvent with source should be composed");
@@ -66,16 +66,16 @@ promise_test(async (t) => {
                 "target for event listener on targetDiv is targetDiv");
         assert_equals(e.source, button,
                 "source for event listener on targetDiv is button");
-    }, {once: true});
+    }), {once: true});
 
-    middleJ.addEventListener("interest", (e) => {
+    middleJ.addEventListener("interest", t.step_func((e) => {
         elementsReceivingInterestEvent.push(middleJ);
         assert_true(e instanceof InterestEvent);
         assert_equals(e.target, middleJ,
                 "target for event listener on middleJ is middleJ");
         assert_equals(e.source, button,
                 "source for event listener on middleJ is button");
-    }, {once: true});
+    }), {once: true});
 
     await focusOn(button);
     assert_array_equals(elementsReceivingInterestEvent, [targetDiv, innerJ, middleJ], "Expected elements to receive the interest event");
@@ -90,11 +90,11 @@ promise_test(async (t) => {
     const otherFocusTarget = document.getElementById("otherFocusTarget");
     let elementsReceivingEvent = [];
 
-    outerJ.addEventListener("loseinterest", (e) => {
+    outerJ.addEventListener("loseinterest", t.step_func((e) => {
         assert_unreached("loseinterest event should not fire on outer component.");
-    }, {once: true});
+    }), {once: true});
 
-    targetDiv.addEventListener("loseinterest", (e) => {
+    targetDiv.addEventListener("loseinterest", t.step_func((e) => {
         elementsReceivingEvent.push(targetDiv);
         assert_true(e instanceof InterestEvent);
         assert_true(e.composed, "InterestEvent with source should be composed");
@@ -103,25 +103,25 @@ promise_test(async (t) => {
                 "target for loseinterest event listener on targetDiv is targetDiv");
         assert_equals(e.source, button,
                 "source for loseinterest event listener on targetDiv is button");
-    }, {once: true});
+    }), {once: true});
 
-    middleJ.addEventListener("loseinterest", (e) => {
+    middleJ.addEventListener("loseinterest", t.step_func((e) => {
         elementsReceivingEvent.push(middleJ);
         assert_true(e instanceof InterestEvent);
         assert_equals(e.target, middleJ,
                 "target for loseinterest event listener on middleJ is middleJ");
         assert_equals(e.source, button,
                 "source for loseinterest event listener on middleJ is button");
-    }, {once: true});
+    }), {once: true});
 
-    innerJ.addEventListener("loseinterest", (e) => {
+    innerJ.addEventListener("loseinterest", t.step_func((e) => {
         elementsReceivingEvent.push(innerJ);
         assert_true(e instanceof InterestEvent);
         assert_equals(e.target, innerJ,
                 "target for loseinterest event listener on innerJ is innerJ");
         assert_equals(e.source, button,
                 "source for loseinterest event listener on innerJ is button");
-    }, {once: true});
+    }), {once: true});
 
     await focusOn(button);
     await focusOn(otherFocusTarget);
