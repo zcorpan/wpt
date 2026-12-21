@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Session history stays consistent after a multi-frame traversal whose targets are pruned</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/browsing-the-web.html#apply-the-history-step">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<body>
+<script>
+async function createIframe(t) {
+  const iframe = document.createElement("iframe");
+  iframe.src = "/common/blank.html";
+  document.body.appendChild(iframe);
+  t.add_cleanup(() => iframe.remove());
+  await new Promise(resolve => iframe.onload = () => t.step_timeout(resolve, 0));
+  return iframe;
+}
+
+function popstateWithin(t, w, label) {
+  return new Promise(resolve => {
+    let done = false;
+    w.addEventListener("popstate", () => { done = true; resolve(); }, { once: true });
+    t.step_timeout(() => {
+      if (!done) {
+        assert_unreached(`${label} did not get a popstate event`);
+      }
+    }, 2000);
+  });
+}
+
+promise_test(async t => {
+  await new Promise(r => window.addEventListener("load", () => t.step_timeout(r, 0), { once: true }));
+  const child1 = await createIframe(t);
+  const child2 = await createIframe(t);
+  const w1 = child1.contentWindow;
+  const w2 = child2.contentWindow;
+
+  w1.history.pushState({}, "", "#1");
+  w2.history.pushState({}, "", "#1");
+  history.back();
+  await popstateWithin(t, w2, "setup: child2");
+  history.back();
+  await popstateWithin(t, w1, "setup: child1");
+  const lengthBeforePrune = history.length;
+
+  history.go(2);
+  w2.history.pushState({}, "", "#clobber2");
+
+  history.back();
+  await popstateWithin(t, w2, "child2");
+  if (w1.location.hash !== "") {
+    await popstateWithin(t, w1, "child1");
+  }
+  assert_equals(w1.location.hash, "", "child1 is on its first entry");
+  assert_equals(w2.location.hash, "", "child2 is on its first entry");
+  assert_equals(history.length, lengthBeforePrune - 1, "history.length (the two pruned steps are replaced by the pushed one)");
+}, "history.back() after a traversal whose child frame targets were pruned by one child's pushState() restores every frame");
+
+promise_test(async t => {
+  const child = await createIframe(t);
+  const w = child.contentWindow;
+  const startHash = location.hash;
+
+  history.pushState({}, "", "#top1");
+  w.history.pushState({}, "", "#child1");
+  history.back();
+  await popstateWithin(t, w, "setup: child");
+  history.back();
+  await popstateWithin(t, window, "setup: top");
+  const lengthBeforePrune = history.length;
+
+  history.go(2);
+  w.history.pushState({}, "", "#childClobber");
+
+  history.back();
+  await popstateWithin(t, w, "child");
+  if (location.hash !== startHash) {
+    await popstateWithin(t, window, "top");
+  }
+  assert_equals(location.hash, startHash, "top is on its first entry");
+  assert_equals(w.location.hash, "", "child is on its first entry");
+  assert_equals(history.length, lengthBeforePrune - 1, "history.length (the two pruned steps are replaced by the pushed one)");
+}, "history.back() after a traversal whose top-level and child targets were pruned by the child's pushState() restores every frame");
+</script>
